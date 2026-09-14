@@ -15,11 +15,13 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Plus } from '@phosphor-icons/react/dist/ssr'
+import type { ProfileItem } from './task-card'
 
 interface CreateTaskDialogProps {
   projectId: string
   defaultStatus?: 'todo' | 'in_progress' | 'review' | 'done'
   milestones: Array<{ id: string; title: string }>
+  profiles?: ProfileItem[]
   onSuccess?: () => void
 }
 
@@ -27,12 +29,14 @@ export function CreateTaskDialog({
   projectId,
   defaultStatus = 'todo',
   milestones,
+  profiles = [],
   onSuccess,
 }: CreateTaskDialogProps) {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [status, setStatus] = useState<'todo' | 'in_progress' | 'review' | 'done'>(defaultStatus)
   const [milestoneId, setMilestoneId] = useState<string>('none')
+  const [assigneeId, setAssigneeId] = useState<string>('none')
   const [dueDate, setDueDate] = useState('')
   const [description, setDescription] = useState('')
   const [loading, setLoading] = useState(false)
@@ -53,6 +57,7 @@ export function CreateTaskDialog({
       title: title.trim(),
       status,
       milestone_id: milestoneId === 'none' ? null : milestoneId,
+      assignee_id: assigneeId === 'none' ? null : assigneeId,
       due_date: dueDate || null,
       description: description.trim() || null,
     })
@@ -69,6 +74,7 @@ export function CreateTaskDialog({
     setDescription('')
     setDueDate('')
     setMilestoneId('none')
+    setAssigneeId('none')
     setOpen(false)
     onSuccess?.()
   }
@@ -127,6 +133,27 @@ export function CreateTaskDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-foreground">Assignee</label>
+              <Select value={assigneeId} onValueChange={(val) => setAssigneeId(val as string)}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Unassigned" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none" label="Unassigned">
+                    Unassigned
+                  </SelectItem>
+                  {profiles.map((p) => (
+                    <SelectItem key={p.id} value={p.id} label={p.name || p.email || 'Member'}>
+                      {p.name || p.email || 'Member'}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-foreground">Milestone</label>
               <Select value={milestoneId} onValueChange={(val) => setMilestoneId(val as string)}>
                 <SelectTrigger className="w-full">
@@ -142,16 +169,16 @@ export function CreateTaskDialog({
                 </SelectContent>
               </Select>
             </div>
-          </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-foreground">Due Date</label>
-            <Input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              disabled={loading}
-            />
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-foreground">Due Date</label>
+              <Input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                disabled={loading}
+              />
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
