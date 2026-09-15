@@ -17,13 +17,14 @@ import { Plus } from '@phosphor-icons/react/dist/ssr'
 
 interface CreateMilestoneDialogProps {
   projectId: string
-  onSuccess?: () => void
+  onSuccess?: (milestone?: any) => void
   trigger?: React.ReactNode
 }
 
 export function CreateMilestoneDialog({ projectId, onSuccess, trigger }: CreateMilestoneDialogProps) {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
+  const [startDate, setStartDate] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [status, setStatus] = useState<'not_started' | 'in_progress' | 'done'>('not_started')
   const [loading, setLoading] = useState(false)
@@ -36,12 +37,18 @@ export function CreateMilestoneDialog({ projectId, onSuccess, trigger }: CreateM
       return
     }
 
+    if (startDate && dueDate && new Date(dueDate) < new Date(startDate)) {
+      setError('End date must be on or after start date')
+      return
+    }
+
     setLoading(true)
     setError(null)
 
     const res = await createMilestone({
       project_id: projectId,
       title: title.trim(),
+      start_date: startDate || null,
       due_date: dueDate || null,
       status,
     })
@@ -54,10 +61,11 @@ export function CreateMilestoneDialog({ projectId, onSuccess, trigger }: CreateM
     }
 
     setTitle('')
+    setStartDate('')
     setDueDate('')
     setStatus('not_started')
     setOpen(false)
-    onSuccess?.()
+    onSuccess?.(res.milestone)
   }
 
   return (
@@ -94,30 +102,40 @@ export function CreateMilestoneDialog({ projectId, onSuccess, trigger }: CreateM
             />
           </div>
 
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-foreground">Status</label>
+            <Select
+              value={status}
+              onValueChange={(val) => {
+                if (val === 'not_started' || val === 'in_progress' || val === 'done') {
+                  setStatus(val)
+                }
+              }}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="not_started">Not Started</SelectItem>
+                <SelectItem value="in_progress">In Progress</SelectItem>
+                <SelectItem value="done">Done</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-foreground">Status</label>
-              <Select
-                value={status}
-                onValueChange={(val) => {
-                  if (val === 'not_started' || val === 'in_progress' || val === 'done') {
-                    setStatus(val)
-                  }
-                }}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="not_started">Not Started</SelectItem>
-                  <SelectItem value="in_progress">In Progress</SelectItem>
-                  <SelectItem value="done">Done</SelectItem>
-                </SelectContent>
-              </Select>
+              <label className="text-xs font-medium text-foreground">Start Date</label>
+              <Input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                disabled={loading}
+              />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-foreground">Due Date</label>
+              <label className="text-xs font-medium text-foreground">End Date / Due</label>
               <Input
                 type="date"
                 value={dueDate}
