@@ -1,7 +1,9 @@
 # Sprint 1: Core Architecture, Database Migration & Auth Setup
 
 ## 1. Goal
+
 Establish the core foundation of the GameDev Project Manager:
+
 1. Initialize the Next.js project with shadcn preset `b7C9smijg` (`--template next --pointer`).
 2. Deploy the complete Supabase Postgres schema (8 tables) with Row Level Security (RLS) policies.
 3. Configure the Supabase client and server helpers using `@supabase/supabase-client-nextjs`.
@@ -12,6 +14,7 @@ Establish the core foundation of the GameDev Project Manager:
 ## 2. Task Breakdown
 
 ### Task 1.1: Framework & UI Preset Setup
+
 - Initialize Next.js with shadcn preset:
   ```bash
   npx shadcn@latest init --preset b7C9smijg --template next --pointer
@@ -27,6 +30,7 @@ Establish the core foundation of the GameDev Project Manager:
   ```
 
 ### Task 1.2: Supabase Schema & Migrations
+
 - Create migration file `supabase/migrations/20260914_initial_schema.sql` containing 8 tables:
   1. `profiles`
   2. `oauth_tokens`
@@ -40,6 +44,7 @@ Establish the core foundation of the GameDev Project Manager:
 - Add trigger `on_auth_user_created` to sync new users from `auth.users` to `profiles`.
 
 ### Task 1.3: Environment & Supabase Helpers
+
 - Configure `.env.local`:
   ```env
   NEXT_PUBLIC_SUPABASE_URL=https://<your-project-id>.supabase.co
@@ -48,6 +53,7 @@ Establish the core foundation of the GameDev Project Manager:
 - Verify Supabase client instances in `lib/supabase/client.ts` and `lib/supabase/server.ts`.
 
 ### Task 1.4: Google OAuth & Database Token Storage
+
 - Implement `app/api/auth/callback/route.ts` to exchange OAuth code for session.
 - Store Google OAuth `access_token` and `refresh_token` in `oauth_tokens` on successful authentication.
 - Create `lib/gdrive/tokens.ts` to fetch and refresh tokens directly from Supabase Postgres.

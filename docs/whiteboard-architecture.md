@@ -4,15 +4,16 @@
 
 Whiteboards belong to **projects** (`organizations → projects → boards`) and inherit permissions from the owning project (`lib/whiteboards/permissions.ts` + Supabase RLS).
 
-| Layer | Technology | Responsibility |
-|---|---|---|
-| Canvas | `@excalidraw/excalidraw` (`0.18.1`) | Client-only drawing canvas, fractional ordering, `reconcileElements`, export/import |
-| CRDT & Offline | `yjs` + `y-indexeddb` | Per-element `Y.Map` (`elements`) + lightweight file references (`files`), offline cache & auto-merge |
-| Realtime Server | `@hocuspocus/server` (`4.8.0`) in `server/collab/index.ts` | Long-lived Node WebSocket server, JWT auth + RBAC, read-only enforcement, debounced persistence, graceful flush |
-| Database & Auth | Supabase Auth + Postgres + Realtime | `boards`, `board_snapshots` (server-only RLS), `board_assets`, `board_task_links`, `board_templates`, live `tasks` status updates |
-| Object Storage | Garage S3 (`lib/storage/s3.ts`) | Private bucket (`pir-studio`), direct browser image upload/download via short-lived presigned URLs |
+| Layer           | Technology                                                 | Responsibility                                                                                                                    |
+| --------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Canvas          | `@excalidraw/excalidraw` (`0.18.1`)                        | Client-only drawing canvas, fractional ordering, `reconcileElements`, export/import                                               |
+| CRDT & Offline  | `yjs` + `y-indexeddb`                                      | Per-element `Y.Map` (`elements`) + lightweight file references (`files`), offline cache & auto-merge                              |
+| Realtime Server | `@hocuspocus/server` (`4.8.0`) in `server/collab/index.ts` | Long-lived Node WebSocket server, JWT auth + RBAC, read-only enforcement, debounced persistence, graceful flush                   |
+| Database & Auth | Supabase Auth + Postgres + Realtime                        | `boards`, `board_snapshots` (server-only RLS), `board_assets`, `board_task_links`, `board_templates`, live `tasks` status updates |
+| Object Storage  | Garage S3 (`lib/storage/s3.ts`)                            | Private bucket (`pir-studio`), direct browser image upload/download via short-lived presigned URLs                                |
 
 ### Key Design Guarantees
+
 - **Single source of truth for permissions**: `resolveBoardAccess()` in `lib/whiteboards/permissions.ts` and SQL functions `user_has_project_access` / `user_is_project_admin` enforce identical rules across Next.js Server Actions, API routes, RLS, and Hocuspocus.
 - **Server-enforced read-only**: Boards with `status = 'archived'` or `is_locked = true` set `connectionConfig.readOnly = true` on Hocuspocus so modified clients cannot push mutations.
 - **Snapshot isolation**: `board_snapshots` has RLS enabled with zero `anon`/`authenticated` policies; only `service_role` (Hocuspocus and server-side template seeding) can access binary Yjs snapshots.
@@ -61,11 +62,13 @@ Whiteboards belong to **projects** (`organizations → projects → boards`) and
 ## Production Deployment (Docker Compose + Cloudflare Tunnel)
 
 `docker-compose.yml` runs three services:
+
 - `app` — Next.js standalone (`:3000`)
 - `collab` — Hocuspocus WebSocket server (`:1234`, `stop_grace_period: 20s` for clean shutdown flush)
 - `cloudflared` — Cloudflare Tunnel exposing both services over TLS
 
 ### Required Production Steps
+
 1. **Cloudflare Tunnel public hostnames**:
    - `app.yourdomain.com` → `http://app:3000`
    - `ws.yourdomain.com` → `http://collab:1234` (Cloudflare Tunnel supports `wss://` WebSocket upgrade automatically; keep idle timeout ≥ 60s — Hocuspocus sends ping/awareness keepalives every 30s).
@@ -89,6 +92,7 @@ Whiteboards belong to **projects** (`organizations → projects → boards`) and
 
 Run a **single** `collab` instance by default (easily handles dozens of boards and hundreds of concurrent connections for game jam teams).
 Do **not** scale `collab` to multiple replicas without adding one of:
+
 1. **`@hocuspocus/extension-redis`**: synchronizes live Y.Doc updates and awareness across replicas through Redis Pub/Sub, or
 2. **Sticky routing per board**: route WebSocket upgrades deterministically by `board:<boardId>` to a single replica.
 
@@ -115,4 +119,3 @@ npm run build
 npm run test:collab
 npx tsx scripts/load-test-collab.ts 3 10 20
 ```
-
