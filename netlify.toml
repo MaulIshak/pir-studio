@@ -1,0 +1,5 @@
+[build.environment]
+  # Public Next.js vars (intentionally inlined into client/server bundles) and non-secret S3 config
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,NEXT_PUBLIC_COLLAB_WS_URL,S3_REGION,S3_BUCKET,S3_ENDPOINT,S3_FORCE_PATH_STYLE"
+  # Skip Next.js / Turbopack build cache artifacts that embed build-time env metadata
+  SECRETS_SCAN_OMIT_PATHS = ".netlify/.next/cache/**,.next/cache/**"
